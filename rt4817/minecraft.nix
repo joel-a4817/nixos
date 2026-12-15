@@ -27,8 +27,8 @@ let
   };
   latestMods = {
     lithium = pkgs.fetchurl {
-      url = "https://cdn.modrinth.com/data/gvQqBUqZ/versions/xS0Q8LSi/lithium-fabric-0.26.2%2Bmc26.3.jar";
-      sha512 = "4d7fee66132eedc71feab9390b92c95d7058edbdad0fecfac1d836a2950b97a7ca463afbede61c7ef361ce65e1f927ab9e89dde5bf2e0e0ce486afb5c5dbee40";
+      url = "https://cdn.modrinth.com/data/gvQqBUqZ/versions/TeGISspc/lithium-fabric-0.27.0%2Bmc26.4.jar";
+      sha256 = "22a9a63d9df653e8c9efcb197f7c816e925109dcb5a84d695ee7f4400f449e1f";
     };
     ferrite-core = pkgs.fetchurl {
       url = "https://cdn.modrinth.com/data/uXXizFIs/versions/d5ddUdiB/ferritecore-9.0.0-fabric.jar";
@@ -52,7 +52,7 @@ let
     }
     {
       name = "vanilla-server";
-      version = "26_3";
+      version = "26_4";
       port = 25566;
       memory = "4G";
       motd = "monkeyvanilla";
@@ -84,7 +84,7 @@ let
     autoStart = false;
     package =
       (pkgs.fabricServers.${"fabric-${server.version}"}).override {
-        jre_headless = if server.version == "26_3"
+        jre_headless = if builtins.elem server.version [ "26_3" "26_4" ]
           then pkgs.jdk25_headless
           else pkgs.jdk21_headless;
       };
