@@ -194,11 +194,11 @@ assert lib.assertMsg (noDuplicates ports) "Minecraft server ports must be unique
           '')
         ];
       };
-    }) checked);
+    }) checked) // {
 
   # Only the creative server automatically grants operator permissions.
   # This watcher starts and stops alongside its Minecraft systemd unit.
-  systemd.services.minecraft-creative-auto-op = {
+  minecraft-creative-auto-op = {
     description = "Automatically OP players joining the creative Minecraft server";
     wantedBy = [ "minecraft-server-creative-server.service" ];
     unitConfig = {
