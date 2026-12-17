@@ -120,6 +120,7 @@ let
       difficulty = server.difficulty;
       gamemode = if server.creative or false then "creative" else "survival";
       force-gamemode = server.creative or false;
+      op-permission-level = 4;
       level-type = if server.creative or false then "minecraft:flat" else "minecraft:normal";
       enable-rcon = true;
       "rcon.password" = "minecraft-backup-${server.name}-4817";
@@ -195,6 +196,56 @@ assert lib.assertMsg (noDuplicates ports) "Minecraft server ports must be unique
       };
     }) checked);
 
+  # Only the creative server automatically grants operator permissions.
+  # This watcher starts and stops alongside its Minecraft systemd unit.
+  systemd.services.minecraft-creative-auto-op = {
+    description = "Automatically OP players joining the creative Minecraft server";
+    wantedBy = [ "minecraft-server-creative-server.service" ];
+    unitConfig = {
+      BindsTo = [ "minecraft-server-creative-server.service" ];
+      After = [ "minecraft-server-creative-server.service" ];
+    };
+    serviceConfig = {
+      Type = "simple";
+      User = "joel";
+      Group = "users";
+      Restart = "on-failure";
+      RestartSec = "5s";
+      ExecStart = pkgs.writeShellScript "minecraft-creative-auto-op" ''
+        set -euo pipefail
+        declare -A seen=()
+        while true; do
+          if response="$(${pkgs.mcrcon}/bin/mcrcon -H 127.0.0.1 -P 26567 \
+              -p 'minecraft-backup-creative-server-4817' list 2>/dev/null)"; then
+            # Minecraft's list command ends with a colon and comma-separated names.
+            if [[ "$response" == *"players online:"* ]]; then
+              players="''${response##*players online:}"
+              IFS=',' read -r -a names <<< "$players"
+              declare -A present=()
+              for raw in "''${names[@]}"; do
+                name="''${raw//[[:space:]]/}"
+                if [[ "$name" =~ ^[A-Za-z0-9_]{3,16}$ ]]; then
+                  present["$name"]=1
+                  if [[ ! -v seen["$name"] ]]; then
+                    if ${pkgs.mcrcon}/bin/mcrcon -H 127.0.0.1 -P 26567 \
+                        -p 'minecraft-backup-creative-server-4817' "op $name" >/dev/null 2>&1; then
+                      seen["$name"]=1
+                      echo "Granted creative operator permissions to $name"
+                    fi
+                  fi
+                fi
+              done
+              for name in "''${!seen[@]}"; do
+                if [[ ! -v present["$name"] ]]; then unset 'seen[$name]'; fi
+              done
+            fi
+          fi
+          ${pkgs.coreutils}/bin/sleep 2
+        done
+      '';
+    };
+  };
+
   environment.etc."minecraft-port-forwarding.txt".text = ''
     MINECRAFT PORT FORWARDING
 
@@ -203,7 +254,7 @@ assert lib.assertMsg (noDuplicates ports) "Minecraft server ports must be unique
     Router rules (External host blank):
       TCP 25565 -> ${floatingAddress}:25565  terralith-server
       TCP 25566 -> ${floatingAddress}:25566  vanilla-server
-    TCP 25567 -> ${floatingAddress}:25567  creative-server
+      TCP 25567 -> ${floatingAddress}:25567  creative-server
 
     Router DHCP:
       Exclude ${floatingAddress} from the DHCP allocation pool.
