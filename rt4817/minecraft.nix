@@ -44,8 +44,8 @@ let
       memory = "4G";
       motd = "monkeyterralith";
       maxPlayers = 12;
-      viewDistance = 12;
-      simulationDistance = 8;
+      viewDistance = 18;
+      simulationDistance = 12;
       difficulty = "hard";
       playersSleepingPercentage = 25;
       mods = moddedMods;
@@ -57,11 +57,25 @@ let
       memory = "4G";
       motd = "monkeyvanilla";
       maxPlayers = 12;
-      viewDistance = 12;
-      simulationDistance = 8;
+      viewDistance = 18;
+      simulationDistance = 12;
       difficulty = "hard";
       playersSleepingPercentage = 25;
       mods = latestMods;
+    }
+    {
+      name = "creative-server";
+      version = "26_4";
+      port = 25567;
+      memory = "2560M";
+      motd = "monkeycreative";
+      maxPlayers = 12;
+      viewDistance = 18;
+      simulationDistance = 12;
+      difficulty = "peaceful";
+      playersSleepingPercentage = 25;
+      mods = latestMods;
+      creative = true;
     }
   ];
 
@@ -104,7 +118,9 @@ let
       max-players = server.maxPlayers;
       motd = server.motd;
       difficulty = server.difficulty;
-      gamemode = "survival";
+      gamemode = if server.creative or false then "creative" else "survival";
+      force-gamemode = server.creative or false;
+      level-type = if server.creative or false then "minecraft:flat" else "minecraft:normal";
       enable-rcon = true;
       "rcon.password" = "minecraft-backup-${server.name}-4817";
       "rcon.port" = server.port + 1000;
@@ -187,6 +203,7 @@ assert lib.assertMsg (noDuplicates ports) "Minecraft server ports must be unique
     Router rules (External host blank):
       TCP 25565 -> ${floatingAddress}:25565  terralith-server
       TCP 25566 -> ${floatingAddress}:25566  vanilla-server
+    TCP 25567 -> ${floatingAddress}:25567  creative-server
 
     Router DHCP:
       Exclude ${floatingAddress} from the DHCP allocation pool.
@@ -200,7 +217,7 @@ assert lib.assertMsg (noDuplicates ports) "Minecraft server ports must be unique
       Create ~/.config/minecraft-server/ddns.env (mode 600):
         DUCKDNS_DOMAIN=your-subdomain
         DUCKDNS_TOKEN=your-token
-      Friends then use your-subdomain.duckdns.org:25565 or :25566.
+      Friends then use your-subdomain.duckdns.org:25565, :25566 or :25567.
   '';
 
   environment.systemPackages = with pkgs; [
