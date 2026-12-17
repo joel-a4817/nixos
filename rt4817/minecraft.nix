@@ -245,6 +245,7 @@ assert lib.assertMsg (noDuplicates ports) "Minecraft server ports must be unique
       '';
     };
   };
+  };
 
   environment.etc."minecraft-port-forwarding.txt".text = ''
     MINECRAFT PORT FORWARDING
