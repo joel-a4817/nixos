@@ -212,12 +212,10 @@ assert lib.assertMsg (noDuplicates ports) "Minecraft server ports must be unique
       Restart = "on-failure";
       RestartSec = "5s";
       ExecStart = pkgs.writeShellScript "minecraft-creative-auto-op" ''
-        set -euo pipefail
-        declare -A seen=()
+        set -uo pipefail
+        declare -A granted=()
         while true; do
-          if response="$(${pkgs.mcrcon}/bin/mcrcon -H 127.0.0.1 -P 26567 \
-              -p 'minecraft-backup-creative-server-4817' list 2>/dev/null)"; then
-            # Minecraft's list command ends with a colon and comma-separated names.
+          if response="$(${pkgs.mcrcon}/bin/mcrcon -H 127.0.0.1 -P 26567 -p 'minecraft-backup-creative-server-4817' list 2>&1)"; then
             if [[ "$response" == *"players online:"* ]]; then
               players="''${response##*players online:}"
               IFS=',' read -r -a names <<< "$players"
@@ -226,19 +224,29 @@ assert lib.assertMsg (noDuplicates ports) "Minecraft server ports must be unique
                 name="''${raw//[[:space:]]/}"
                 if [[ "$name" =~ ^[A-Za-z0-9_]{3,16}$ ]]; then
                   present["$name"]=1
-                  if [[ ! -v seen["$name"] ]]; then
-                    if ${pkgs.mcrcon}/bin/mcrcon -H 127.0.0.1 -P 26567 \
-                        -p 'minecraft-backup-creative-server-4817' "op $name" >/dev/null 2>&1; then
-                      seen["$name"]=1
-                      echo "Granted creative operator permissions to $name"
+                  if [[ ! -v 'granted[$name]' ]]; then
+                    if result="$(${pkgs.mcrcon}/bin/mcrcon -H 127.0.0.1 -P 26567 -p 'minecraft-backup-creative-server-4817' "op $name" 2>&1)"; then
+                      case "$result" in
+                        *"Made "*" a server operator"*|*"already a server operator"*|*"already an operator"*)
+                          granted["$name"]=1
+                          echo "Creative OP confirmed for $name: $result"
+                          ;;
+                        *) echo "Creative OP response for $name (retrying): $result" >&2 ;;
+                      esac
+                    else
+                      echo "Creative OP command failed for $name: $result" >&2
                     fi
                   fi
                 fi
               done
-              for name in "''${!seen[@]}"; do
-                if [[ ! -v present["$name"] ]]; then unset 'seen[$name]'; fi
+              for name in "''${!granted[@]}"; do
+                if [[ ! -v 'present[$name]' ]]; then unset 'granted[$name]'; fi
               done
+            else
+              echo "Creative OP unexpected list response: $response" >&2
             fi
+          else
+            echo "Creative OP RCON list failed: $response" >&2
           fi
           ${pkgs.coreutils}/bin/sleep 2
         done
