@@ -37,15 +37,10 @@
     enable = true;
     libraries = with pkgs; [
       stdenv.cc.cc
-      stdenv.cc.cc.lib
       glibc
       libedit
       ncurses
       zlib
-      zstd
-      libffi
-      openssl
-      libgcc
       z3
       libxml2
       util-linux
@@ -66,7 +61,6 @@
         (old.propagatedBuildInputs or [])
         ++ [ python3Packages.psutil ];
     }))
-    uv
     xhost procps
     util-linux exfatprogs dosfstools ntfs3g e2fsprogs parted
     # Graphics
